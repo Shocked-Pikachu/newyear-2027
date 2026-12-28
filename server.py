@@ -44,15 +44,20 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
     def do_GET(self):
         path=urlsplit(self.path).path
-        if path in ('/live/','/screen/','/newyear.html'):
+        if path in ('/','/live','/live/','/screen/','/newyear.html'):
             return self.respond((ROOT/'newyear.html').read_bytes(),content_type='text/html; charset=utf-8')
-        if re.fullmatch(r'/art/scene-[0-7]-[0-9a-f]{12}\.webp',path) or re.fullmatch(r'/fonts/noto-serif-sc-v43-[0-9a-f]{12}\.woff2',path):
-            asset=ROOT/path.lstrip('/')
-            if asset.is_file():
-                mime='image/webp' if asset.suffix=='.webp' else 'font/woff2'
-                return self.respond(asset.read_bytes(),content_type=mime)
-        if path in ('/','/live','/screen'):
-            self.send_response(302);self.send_header('Location','/screen/' if path=='/screen' else '/live/');self.end_headers();return
+        static = {
+            r'/art/(?:scene-[0-7]|hero2?)-[0-9a-f]{12}\.webp': 'image/webp',
+            r'/fonts/(?:noto-serif-sc-v43|home)-[0-9a-f]{12}\.woff2': 'font/woff2',
+            r'/data/starts-[0-9a-f]{12}\.bin': 'application/octet-stream',
+        }
+        for pattern,mime in static.items():
+            if re.fullmatch(pattern,path):
+                asset=ROOT/path.lstrip('/')
+                if asset.is_file():
+                    return self.respond(asset.read_bytes(),content_type=mime)
+        if path=='/screen':
+            self.send_response(302);self.send_header('Location','/screen/');self.end_headers();return
         if path in WORD_IDS:
             with connect() as con:
                 con.execute('BEGIN')
