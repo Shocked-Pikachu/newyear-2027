@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>How pkuphymedia.com Works — Spaceship + Cloudflare Guide</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --surface: #121c30;
+    --surface-2: #182540;
+    --border: rgba(148, 180, 232, 0.2);
+    --text: #eef3fc;
+    --muted: #9eb1d0;
+    --spaceship: #6c8cff;
+    --cloudflare: #f6821f;
+    --green: #3ddc97;
+    --gold: #ffd479;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(circle at 20% 0%, #162647 0%, var(--bg) 55%);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+  }
+  header {
+    margin-bottom: 28px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(61, 220, 151, 0.14);
+    color: var(--green);
+    border: 1px solid rgba(61, 220, 151, 0.35);
+    margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 4vw, 36px);
+    line-height: 1.25;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin: 0;
+    font-size: 15px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    background: rgba(255,255,255,0.08);
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #ffe3a8;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .analogy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .analogy-box {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .analogy-box.sp { border-top: 3px solid var(--spaceship); }
+  .analogy-box.cf { border-top: 3px solid var(--cloudflare); }
+  .analogy-box h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+  }
+  .analogy-box p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Interactive Flow Diagram */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    align-items: center;
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #213255; border-color: rgba(255,255,255,0.35); }
+  button:active { transform: scale(0.98); }
+  button.primary {
+    background: var(--cloudflare);
+    border-color: var(--cloudflare);
+    color: #140b03;
+  }
+  button.primary:hover { background: #ff943b; }
+  .step-indicator {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; }
+  }
+  .node {
+    position: relative;
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center;
+    opacity: 0.45;
+    transition: all 0.25s ease;
+  }
+  .node.active {
+    opacity: 1;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(255, 212, 121, 0.18), 0 8px 24px rgba(0,0,0,0.35);
+    transform: translateY(-3px);
+  }
+  .node.done {
+    opacity: 0.88;
+    border-color: rgba(61, 220, 151, 0.55);
+  }
+  .node .icon {
+    font-size: 26px;
+    margin-bottom: 6px;
+  }
+  .node .title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .node .role {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .tag-sp { color: var(--spaceship); }
+  .tag-cf { color: var(--cloudflare); }
+  .tag-ok { color: var(--green); }
+
+  .explain-panel {
+    background: #0d1629;
+    border: 1px solid rgba(255, 212, 121, 0.35);
+    border-radius: 12px;
+    padding: 16px 18px;
+    min-height: 110px;
+  }
+  .explain-panel h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    color: var(--gold);
+  }
+  .explain-panel p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--text);
+  }
+
+  /* Comparison Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  tr:last-child td { border-bottom: 0; }
+  .pill {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .pill.sp { background: rgba(108, 140, 255, 0.16); color: #9eb4ff; }
+  .pill.cf { background: rgba(246, 130, 31, 0.18); color: #ffab66; }
+
+  .faq-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .faq {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .faq strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .faq span {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">Live Setup Explainer · pkuphymedia.com</div>
+      <h1>How Spaceship &amp; Cloudflare Connect Your Domain</h1>
+      <p class="subtitle">
+        What just happened when you pasted <code>kayleigh.ns.cloudflare.com</code> and <code>noah.ns.cloudflare.com</code> into Spaceship — and how a visitor reaches <code>newyear.html</code>.
+      </p>
+    </header>
+
+    <!-- Section 1: The Simple Analogy -->
+    <section class="card">
+      <h2>1. The 10-Second Mental Model (为什么需要两个平台？)</h2>
+      <p style="margin:0;color:var(--muted);font-size:14.5px;">
+        Buying a domain name and hosting a website are two completely separate jobs. You used <strong>Spaceship</strong> to own the name, and <strong>Cloudflare</strong> to run the DNS, HTTPS security, global CDN, and static website hosting.
+      </p>
+      <div class="analogy-grid">
+        <div class="analogy-box sp">
+          <h3 class="tag-sp">Spaceship = Registrar (房产局 / 域名注册商)</h3>
+          <p>
+            Proves to the global <code>.com</code> registry that <strong>you own <code>pkuphymedia.com</code></strong> for 1 year. Its only job right now is to tell the internet: <em>"Don't ask me for DNS records — ask Cloudflare's nameservers instead."</em>
+          </p>
+        </div>
+        <div class="analogy-box cf">
+          <h3 class="tag-cf">Cloudflare = DNS + CDN + Hosting (物业 + 前台 + 快递 + 展厅)</h3>
+          <p>
+            Answers DNS lookups for <code>pkuphymedia.com</code>, issues the free HTTPS padlock certificate, caches your page on 300+ global edge servers, and hosts <code>newyear.html</code> via Cloudflare Pages.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Walkthrough -->
+    <section class="card">
+      <h2>2. Trace a Real Visit to <code>https://pkuphymedia.com</code></h2>
+      <div class="controls">
+        <button class="primary" id="btnPlay">▶ Auto Play</button>
+        <button id="btnPrev">← Previous</button>
+        <button id="btnNext">Next →</button>
+        <span class="step-indicator" id="stepLabel">Step 1 of 5</span>
+      </div>
+
+      <div class="flow" id="flow">
+        <div class="node" data-step="0">
+          <div class="icon">📱</div>
+          <div class="title">Visitor Browser</div>
+          <div class="role">Opens <code>pkuphymedia.com</code></div>
+        </div>
+        <div class="node" data-step="1">
+          <div class="icon">🏛️</div>
+          <div class="title tag-sp">.com Registry &amp; Spaceship</div>
+          <div class="role">Points to Cloudflare NS</div>
+        </div>
+        <div class="node" data-step="2">
+          <div class="icon">🧭</div>
+          <div class="title tag-cf">Cloudflare DNS</div>
+          <div class="role"><code>kayleigh</code> &amp; <code>noah</code> NS</div>
+        </div>
+        <div class="node" data-step="3">
+          <div class="icon">🛡️</div>
+          <div class="title tag-cf">Cloudflare Edge CDN</div>
+          <div class="role">HTTPS + Global Cache</div>
+        </div>
+        <div class="node" data-step="4">
+          <div class="icon">✨</div>
+          <div class="title tag-ok">Cloudflare Pages</div>
+          <div class="role">Serves <code>newyear.html</code></div>
+        </div>
+      </div>
+
+      <div class="explain-panel" id="explainPanel"></div>
+    </section>
+
+    <!-- Section 3: Exact Division of Labor -->
+    <section class="card">
+      <h2>3. What Spaceship &amp; Cloudflare Did Separately</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:22%">Responsibility</th>
+            <th style="width:16%">Handled By</th>
+            <th>What Actually Happened for <code>pkuphymedia.com</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Domain Ownership</strong></td>
+            <td><span class="pill sp">Spaceship</span></td>
+            <td>Registered <code>pkuphymedia.com</code> with the global <code>.com</code> registry under your account (with free WHOIS privacy).</td>
+          </tr>
+          <tr>
+            <td><strong>Nameserver Delegation</strong></td>
+            <td><span class="pill sp">Spaceship</span></td>
+            <td>When you saved <code>kayleigh.ns.cloudflare.com</code> and <code>noah.ns.cloudflare.com</code>, Spaceship updated the <code>.com</code> registry to delegate all DNS control to Cloudflare.</td>
+          </tr>
+          <tr>
+            <td><strong>DNS Routing</strong></td>
+            <td><span class="pill cf">Cloudflare</span></td>
+            <td>Detected the nameserver change, activated the <code>pkuphymedia.com</code> zone, and now serves proxied <code>CNAME</code> records pointing both <code>pkuphymedia.com</code> and <code>www.pkuphymedia.com</code> to <code>newyear-2027-d29.pages.dev</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>HTTPS Certificate</strong></td>
+            <td><span class="pill cf">Cloudflare</span></td>
+            <td>Automatically validates domain ownership and issues a free TLS/SSL certificate so visitors get the secure <code>https://</code> padlock without browser warnings.</td>
+          </tr>
+          <tr>
+            <td><strong>Web Hosting &amp; CDN</strong></td>
+            <td><span class="pill cf">Cloudflare</span></td>
+            <td>Cloudflare Pages stores <code>newyear.html</code> (mapped to <code>/index.html</code> and <code>/newyear.html</code>) and delivers it from Cloudflare's edge CDN network.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 4: Key Questions Answered -->
+    <section class="card">
+      <h2>4. Why Did I Have to Enter Cloudflare's Nameservers?</h2>
+      <div class="faq-list">
+        <div class="faq">
+          <strong>Because otherwise Cloudflare has no authority over your domain.</strong>
+          <span>Anyone can type <code>pkuphymedia.com</code> into Cloudflare's dashboard. Until you (the verified owner on Spaceship) point the domain's nameservers to Cloudflare, the rest of the internet will ignore Cloudflare and keep asking Spaceship's default servers instead.</span>
+        </div>
+        <div class="faq">
+          <strong>Because root domains (<code>pkuphymedia.com</code> without <code>www</code>) need CNAME Flattening.</strong>
+          <span>Standard DNS does not allow a <code>CNAME</code> record on a root domain. Cloudflare supports automatic <em>CNAME Flattening</em>, letting <code>https://pkuphymedia.com</code> point cleanly to <code>newyear-2027-d29.pages.dev</code>.</span>
+        </div>
+        <div class="faq">
+          <strong>Do I ever need to log into Spaceship again?</strong>
+          <span>Only once a year to renew (or cancel auto-renew for) the domain! From now on, adding subdomains like <code>2027.pkuphymedia.com</code>, updating your website, or adding a backend database all happens purely inside Cloudflare.</span>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Generated for <code>newyear-2027</code> · Project: <code>pkuphymedia.com</code> → <code>newyear-2027-d29.pages.dev</code>
+    </footer>
+  </div>
+
+<script>
+  const steps = [
+    {
+      title: "Step 1 · Visitor types https://pkuphymedia.com",
+      text: "A student opens your link in WeChat or a browser. The browser only knows the human-readable name pkuphymedia.com — it needs an IP address to connect to a server."
+    },
+    {
+      title: "Step 2 · The .com Registry checks what Spaceship recorded",
+      text: "The browser's DNS resolver asks the global .com registry: 'Who is in charge of pkuphymedia.com?' Because you entered Cloudflare's nameservers on Spaceship, the registry replies: 'Ask kayleigh.ns.cloudflare.com or noah.ns.cloudflare.com.'"
+    },
+    {
+      title: "Step 3 · Cloudflare DNS answers the lookup",
+      text: "The resolver asks Cloudflare's nameservers where pkuphymedia.com points. Cloudflare sees our proxied CNAME record (pkuphymedia.com → newyear-2027-d29.pages.dev) and returns the IP address of a nearby Cloudflare Edge server."
+    },
+    {
+      title: "Step 4 · Encrypted HTTPS connection to Cloudflare Edge",
+      text: "The browser connects to Cloudflare's edge server over HTTPS using the free TLS certificate Cloudflare automatically issued for pkuphymedia.com. If the page is already cached at that edge node, it responds immediately."
+    },
+    {
+      title: "Step 5 · Cloudflare Pages delivers newyear.html",
+      text: "Cloudflare maps pkuphymedia.com to your newyear-2027 Pages project and returns /index.html (which is your uploaded newyear.html). The visitor sees the 新年初值 · 晨昏八景 2027 page!"
+    }
+  ];
+
+  let current = 0;
+  let timer = null;
+
+  const nodes = Array.from(document.querySelectorAll('.node'));
+  const panel = document.getElementById('explainPanel');
+  const label = document.getElementById('stepLabel');
+  const btnPlay = document.getElementById('btnPlay');
+
+  function render() {
+    nodes.forEach((n, idx) => {
+      n.classList.toggle('active', idx === current);
+      n.classList.toggle('done', idx < current);
+    });
+    panel.innerHTML = `<h3>${steps[current].title}</h3><p>${steps[current].text}</p>`;
+    label.textContent = `Step ${current + 1} of ${steps.length}`;
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      btnPlay.textContent = "▶ Auto Play";
+    }
+  }
+
+  document.getElementById('btnNext').addEventListener('click', () => {
+    stopPlay();
+    current = (current + 1) % steps.length;
+    render();
+  });
+
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    stopPlay();
+    current = (current - 1 + steps.length) % steps.length;
+    render();
+  });
+
+  btnPlay.addEventListener('click', () => {
+    if (timer) {
+      stopPlay();
+      return;
+    }
+    btnPlay.textContent = "⏸ Pause";
+    timer = setInterval(() => {
+      current = (current + 1) % steps.length;
+      render();
+    }, 2600);
+  });
+
+  nodes.forEach((n, idx) => {
+    n.style.cursor = 'pointer';
+    n.addEventListener('click', () => {
+      stopPlay();
+      current = idx;
+      render();
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>
