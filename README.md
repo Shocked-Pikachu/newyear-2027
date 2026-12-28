@@ -9,8 +9,8 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 | File | Description |
 | :--- | :--- |
 | `newyear.html` | Web app derived from `../新年初值/年度卡片v4.3/新年星轨手札_八景版.html` with per-scene lazy artwork loading and a self-hosted Noto Serif SC variable font. |
-| `art/` | Eight individual `512×768` WebP scenes (`scene-0..7-<hash>.webp`, 128,368 bytes total) plus two legacy atlases for older cached clients. |
-| `fonts/` | One v4.3 variable font subset plus the 12 legacy WOFF2 files for cached clients. |
+| `art/` | Eight individual `512×768` WebP scenes (`scene-0..7-<hash>.webp`, 128,368 bytes total). |
+| `fonts/` | One v4.3 variable font subset. |
 | `_worker.js` | Cloudflare Pages Functions Worker handling `/`, `/live`, `/screen` redirects and the real-time `/api` word cloud endpoint backed by D1 (`env.DB`). |
 | `server.py` | Local Python HTTP + SQLite (`wishes8.sqlite3`) preview server with both voting APIs. |
 | `how-domain-works.html` | Interactive visual explainer of how Spaceship (registrar) + Cloudflare (DNS, HTTPS, CDN, Pages) connect `pkuphymedia.com`. |

@@ -52,7 +52,7 @@ async function serveCachedAsset(request, env) {
   if ((artwork && mime !== "image/webp") || (font && mime === "text/html")) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  if (font || /^\/art\/(?:atlas-[01]|scene-[0-7])-[a-f0-9]{12}\.webp$/.test(url.pathname)) {
+  if (font || /^\/art\/scene-[0-7]-[a-f0-9]{12}\.webp$/.test(url.pathname)) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
   } else if (mime === "text/html") {
     headers.set("Cache-Control", "no-cache");

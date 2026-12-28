@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path in ('/live/','/screen/','/newyear.html'):
             return self.respond((ROOT/'newyear.html').read_bytes(),content_type='text/html; charset=utf-8')
-        if re.fullmatch(r'/art/(?:atlas-[01]|scene-[0-7])-[0-9a-f]{12}\.webp',path) or re.fullmatch(r'/fonts/noto-serif-sc-(?:(400|600|700)-[0-3]|v43-[0-9a-f]{12})\.woff2',path):
+        if re.fullmatch(r'/art/scene-[0-7]-[0-9a-f]{12}\.webp',path) or re.fullmatch(r'/fonts/noto-serif-sc-v43-[0-9a-f]{12}\.woff2',path):
             asset=ROOT/path.lstrip('/')
             if asset.is_file():
                 mime='image/webp' if asset.suffix=='.webp' else 'font/woff2'
