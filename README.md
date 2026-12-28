@@ -8,10 +8,11 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 
 | File | Description |
 | :--- | :--- |
-| `newyear.html` | Web app derived from `../新年初值/年度卡片v4.3/新年星轨手札_八景版.html` with per-scene lazy artwork loading and a self-hosted Noto Serif SC variable font. |
-| `art/` | Eight individual `512×768` WebP scenes (`scene-0..7-<hash>.webp`, 128,368 bytes total) plus two legacy atlases for older cached clients. |
-| `fonts/` | One v4.3 variable font subset plus the 12 legacy WOFF2 files for cached clients. |
-| `_worker.js` | Cloudflare Pages Functions Worker handling `/`, `/live`, `/screen` redirects and the real-time `/api` word cloud endpoint backed by D1 (`env.DB`). |
+| `newyear.html` | Web app derived from `../新年初值/年度卡片v4.3/新年星轨手札_八景版.html` with per-scene lazy artwork loading and Noto Serif SC variable fonts. |
+| `art/` | Eight 512×768 WebP scenes and two 980×580 pre-rendered headers. |
+| `fonts/` | A small first-screen subset and the v4.3 variable font for selections and exports. |
+| `data/` | Lossless trajectory initial conditions for the eight models. |
+| `_worker.js` | Cloudflare Pages Functions Worker handling asset delivery, the `/screen` redirect and voting endpoints backed by D1 (`env.DB`). |
 | `server.py` | Local Python HTTP + SQLite (`wishes8.sqlite3`) preview server with both voting APIs. |
 | `how-domain-works.html` | Interactive visual explainer of how Spaceship (registrar) + Cloudflare (DNS, HTTPS, CDN, Pages) connect `pkuphymedia.com`. |
 | `README.md` | This handoff guide for collaborators and AI agents. |
@@ -24,7 +25,7 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 
 - **Standalone / Static mode** (`/newyear.html`):
   - No backend required. Generates cards locally in the browser and renders the wish cloud using 400 simulated votes plus the user's own selection.
-- **Live voting mode** (`/live/`):
+- **Live voting mode** (`/`, `/live`, `/live/`):
   - Generates a 32-hex-char anonymous client ID stored in `localStorage` (`orbit27eight`).
   - Submits votes to `POST /api/v43` with JSON body `{ "id": "<32-hex>", "words": [int, ...] }` (5–8 unique integers in `0..151`).
   - Server hashes `id` with SHA-256 to deduplicate/replace a user's previous vote and returns `{ "n": <unique_voter_count>, "c": [<152 counts>] }`.
@@ -33,7 +34,7 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 
 ---
 
-## Current Cloudflare Pages Deployment
+## Cloudflare Pages deployment at v4.3 release
 
 `newyear.html` (v4.3) and `_worker.js` are deployed to **Cloudflare Pages** with a **Cloudflare D1** database for real-time word cloud aggregation.
 
@@ -96,6 +97,17 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 
 Run `python server.py` and open `http://127.0.0.1:8027/live/` to try the participant flow with a local SQLite database. `/screen/` reads the same local totals, and `/newyear.html` runs the standalone preview. For a single-file copy that you can open directly without a server, use the original HTML under `../新年初值/年度卡片v4.3/`.
 
-Deploy the full Pages asset set together. Map `newyear.html` to `/index.html`, `/live/index.html`, `/screen/index.html`, and `/newyear.html`. Include `art/` and `fonts/` at the root and submit `_worker.js` as the Pages Worker. New deployments require all asset paths, including unchanged assets, and the existing `DB` binding is required for voting. See the [Pages Direct Upload API](https://developers.cloudflare.com/pages/configuration/api/).
+Deploy the full Pages asset set together. Map `newyear.html` to `/index.html`, `/live/index.html`, `/screen/index.html`, and `/newyear.html`. Include `art/`, `fonts/` and `data/` at the root and submit `_worker.js` as the Pages Worker. New deployments require all asset paths, including unchanged assets, and the existing `DB` binding is required for voting. See the [Pages Direct Upload API](https://developers.cloudflare.com/pages/configuration/api/).
 
-The first screen does not wait for artwork or canvas fonts. The big-screen view fetches vote totals without downloading illustrations. Mainland edge service requires [Cloudflare Enterprise and China Network](https://developers.cloudflare.com/china-network/get-started/).
+## Static assets and performance
+
+The root serves the participant page directly. Its first script mounts the form while the browser receives the remaining inline code. The first step only loads the home font and first header. The second step loads the full font, second header and trajectory data. The big screen skips all artwork and trajectory data.
+
+HTTPS pages load public assets from `https://video.wjsphy.top/newyear-2027/` by filename. Keep a same-origin copy in the directories above for local HTTP development and CDN failure recovery. The API always uses the page origin. Set `cdn` to an empty string in `newyear.html` to use only same-origin assets.
+
+- Upload changed files to the CDN before publishing HTML. Use the first 12 hex characters of the file's SHA-256 in its name. Allow anonymous cross-origin GET requests for these public files so that fonts, data and canvas export work. Keep old hashes available for cached clients.
+- The trajectory file holds 10,368 little-endian signed int32 XYZ triples (124,416 bytes). Update the fetch integrity digest if replacing it. A first-time visitor needs connectivity to the CDN or origin until this file has loaded. On failure, drawing can be retried without losing selections or submitting a vote.
+- The headers are WebP exports (quality 0.93) of the v4.3 header canvases. The home font is a subset of the full variable font. Refresh it when adding first-screen text.
+- To verify a release, inspect a cold visit to `/`, then block the CDN and repeat with cache disabled. Confirm both flows can generate and save a poster. Use local SQLite or mock voting requests when testing against a shared database.
+
+Mainland edge service requires [Cloudflare Enterprise and China Network](https://developers.cloudflare.com/china-network/get-started/).

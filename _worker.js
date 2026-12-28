@@ -49,10 +49,11 @@ async function serveCachedAsset(request, env) {
   // Pages can return the SPA's index.html with status 200 for missing assets.
   const artwork = url.pathname.startsWith("/art/");
   const font = url.pathname.startsWith("/fonts/");
-  if ((artwork && mime !== "image/webp") || (font && mime === "text/html")) {
+  const data = url.pathname.startsWith("/data/");
+  if ((artwork && mime !== "image/webp") || ((font || data) && mime === "text/html")) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  if (font || /^\/art\/(?:atlas-[01]|scene-[0-7])-[a-f0-9]{12}\.webp$/.test(url.pathname)) {
+  if ((artwork || font || data) && /-[a-f0-9]{12}\.(webp|woff2|bin)$/.test(url.pathname)) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
   } else if (mime === "text/html") {
     headers.set("Cache-Control", "no-cache");
@@ -75,8 +76,9 @@ export default {
     const isApi = pathname === "/api" || pathname === "/api/v43";
 
     if (request.method === "GET") {
-      if (pathname === "/" || pathname === "/live") {
-        return Response.redirect(new URL("/live/", url).toString(), 302);
+      if (pathname === "/live") {
+        url.pathname = "/live/";
+        return serveCachedAsset(new Request(url, request), env);
       }
       if (pathname === "/screen") {
         return Response.redirect(new URL("/screen/", url).toString(), 302);
