@@ -97,17 +97,40 @@ Interactive New Year 2027 web activity for Peking University School of Physics (
 
 Run `python server.py` and open `http://127.0.0.1:8027/live/` to try the participant flow with a local SQLite database. `/screen/` reads the same local totals, and `/newyear.html` runs the standalone preview. For a single-file copy that you can open directly without a server, use the original HTML under `../新年初值/年度卡片v4.3/`.
 
-Deploy the full Pages asset set together. Map `newyear.html` to `/index.html`, `/live/index.html`, `/screen/index.html`, and `/newyear.html`. Include `art/`, `fonts/` and `data/` at the root and submit `_worker.js` as the Pages Worker. New deployments require all asset paths, including unchanged assets, and the existing `DB` binding is required for voting. See the [Pages Direct Upload API](https://developers.cloudflare.com/pages/configuration/api/).
+Map `newyear.html` to `/index.html`, `/live/index.html`, `/screen/index.html`, and `/newyear.html`. Submit `_worker.js` as the Pages Worker and keep the existing `DB` binding for voting. The Pages manifest contains only the four HTML paths. Upload `art/`, `fonts/` and `data/` files separately to Bitiful. See the [Pages Direct Upload API](https://developers.cloudflare.com/pages/configuration/api/).
 
 ## Static assets and performance
 
+### v5.0 发布清单
+
+5.0 已同步 `../新年初值/年度卡片v5.0/新年星轨手札_八景版.html` 的最新海报排版、分类名、愿望文案与寄语。152 个愿望的排序位置对应原有存储编号，旧票继续按该位置汇总。已改写的愿望在新版云图中使用新版文案。
+
+请 CDN 管理员把下表四个文件直接上传到现有源桶的 `newyear-2027/` 目录，保留文件名。路径示例为 `https://video.wjsphy.top/newyear-2027/faculty-logo-ac881ee88c54.webp`。发布前验证这四个公开 URL 的状态为 200、内容哈希与仓库一致、媒体类型正确，并允许从活动域名跨域读取。Cloudflare 只发布 HTML 和 Worker。
+
+| 对象文件名 | 类型 | 大小 |
+| --- | --- | ---: |
+| [faculty-logo-ac881ee88c54.webp](art/faculty-logo-ac881ee88c54.webp) | `image/webp` | 26,676 B |
+| [lxgw-wenkai-lite-scenes-871e656eae2f.woff2](fonts/lxgw-wenkai-lite-scenes-871e656eae2f.woff2) | `font/woff2` | 4,560 B |
+| [noto-serif-sc-v50-9925092bf74c.woff2](fonts/noto-serif-sc-v50-9925092bf74c.woff2) | `font/woff2` | 248,972 B |
+| [noto-serif-sc-verse-b9d190dd8ae2.woff2](fonts/noto-serif-sc-verse-b9d190dd8ae2.woff2) | `font/woff2` | 42,344 B |
+
+Logo 从原稿的 PNG 转为逐像素一致的无损 WebP。霞鹜文楷 Lite 1.530 子集包含八个景名用字，作为原稿系统楷体后的后备字体。思源宋体子集补齐新文案用字，300 字重文件包含寄语用字。字体许可在 `fonts/OFL-*.txt`。5.0 仍沿用 `/api/v43` 和原 D1，无需数据迁移。
+
+旧预览 `a1157964-a997-46c5-87ba-6b694e51947e` 对应较早的 5.0 原稿。发布本次 GitHub 更新时，需重新生成 Cloudflare 预览并实测。
+
+最新版已通过本地 Edge 手机视口测试，覆盖新文案、两种海报尺寸、八景导出、图片失败后恢复和云图读取。仓库内 16 个页面引用文件的哈希均已核对。
+
+### v4.3 CDN 切换记录
+
+Production deployment `69b9431c-7035-4315-ade2-63dab1c17630` uses the code from PR #1 (merge `b65cd2d`) plus the CDN-only asset routing described below. Cloudflare Pages received a single HTML object mapped to four URLs and the Worker. The release's 13 Bitiful assets were checked against the local files byte for byte, including their MIME types and cross-origin access.
+
 The root serves the participant page directly. Its first script mounts the form while the browser receives the remaining inline code. The first step only loads the home font and first header. The second step loads the full font, second header and trajectory data. The big screen skips all artwork and trajectory data.
 
-HTTPS pages load public assets from `https://video.wjsphy.top/newyear-2027/` by filename. Keep a same-origin copy in the directories above for local HTTP development and CDN failure recovery. The API always uses the page origin. Set `cdn` to an empty string in `newyear.html` to use only same-origin assets.
+HTTPS pages load public assets directly from `https://video.wjsphy.top/newyear-2027/` by filename, with no directory prefixes. Local HTTP uses the checked-in copies. The API uses the page origin.
 
 - Upload changed files to the CDN before publishing HTML. Use the first 12 hex characters of the file's SHA-256 in its name. Allow anonymous cross-origin GET requests for these public files so that fonts, data and canvas export work. Keep old hashes available for cached clients.
-- The trajectory file holds 10,368 little-endian signed int32 XYZ triples (124,416 bytes). Update the fetch integrity digest if replacing it. A first-time visitor needs connectivity to the CDN or origin until this file has loaded. On failure, drawing can be retried without losing selections or submitting a vote.
+- The trajectory file holds 10,368 little-endian signed int32 XYZ triples (124,416 bytes). Update the fetch integrity digest if replacing it. A first-time visitor needs connectivity to the CDN until this file has loaded. On failure, drawing can be retried without losing selections or submitting a vote.
 - The headers are WebP exports (quality 0.93) of the v4.3 header canvases. The home font is a subset of the full variable font. Refresh it when adding first-screen text.
-- To verify a release, inspect a cold visit to `/`, then block the CDN and repeat with cache disabled. Confirm both flows can generate and save a poster. Use local SQLite or mock voting requests when testing against a shared database.
+- To verify a release, inspect the resource hosts on a cold visit to `/` and generate and save a poster. Block WebP requests to test the gradient sky and the option to restore an illustration. Block the trajectory file on a fresh visit to check the retry state. Use local SQLite or mock voting requests when testing against a shared database.
 
 Mainland edge service requires [Cloudflare Enterprise and China Network](https://developers.cloudflare.com/china-network/get-started/).

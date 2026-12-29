@@ -43,19 +43,9 @@ async function getTotals(db, ids) {
 async function serveCachedAsset(request, env) {
   const res = await env.ASSETS.fetch(request);
   if (!res.ok) return res;
-  const url = new URL(request.url);
   const headers = new Headers(res.headers);
   const mime = headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
-  // Pages can return the SPA's index.html with status 200 for missing assets.
-  const artwork = url.pathname.startsWith("/art/");
-  const font = url.pathname.startsWith("/fonts/");
-  const data = url.pathname.startsWith("/data/");
-  if ((artwork && mime !== "image/webp") || ((font || data) && mime === "text/html")) {
-    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-  }
-  if ((artwork || font || data) && /-[a-f0-9]{12}\.(webp|woff2|bin)$/.test(url.pathname)) {
-    headers.set("Cache-Control", "public, max-age=31536000, immutable");
-  } else if (mime === "text/html") {
+  if (mime === "text/html") {
     headers.set("Cache-Control", "no-cache");
   } else {
     headers.set("Cache-Control", "public, max-age=600, stale-while-revalidate=86400");
@@ -72,6 +62,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
+    // The CDN serves these files directly. Avoid Pages' HTML fallback for old asset URLs.
+    if (/^\/(art|fonts|data)\//.test(pathname)) {
+      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
     const ids = pathname === "/api/v43" ? V43_IDS : LEGACY_IDS;
     const isApi = pathname === "/api" || pathname === "/api/v43";
 

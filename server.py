@@ -47,8 +47,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ('/','/live','/live/','/screen/','/newyear.html'):
             return self.respond((ROOT/'newyear.html').read_bytes(),content_type='text/html; charset=utf-8')
         static = {
-            r'/art/(?:scene-[0-7]|hero2?)-[0-9a-f]{12}\.webp': 'image/webp',
-            r'/fonts/(?:noto-serif-sc-v43|home)-[0-9a-f]{12}\.woff2': 'font/woff2',
+            r'/art/(?:scene-[0-7]|hero2?|faculty-logo)-[0-9a-f]{12}\.webp': 'image/webp',
+            r'/fonts/(?:noto-serif-sc-v(?:43|50)|home|lxgw-wenkai-lite-scenes|noto-serif-sc-verse)-[0-9a-f]{12}\.woff2': 'font/woff2',
             r'/data/starts-[0-9a-f]{12}\.bin': 'application/octet-stream',
         }
         for pattern,mime in static.items():

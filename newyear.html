@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="version" content="4.3"><title>新年星轨手札</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="version" content="5.0"><title>新年星轨手札</title>
 <link rel="icon" href="data:,">
 <script>
 const cdn=location.protocol==='https:'?'https://video.wjsphy.top/newyear-2027/':'';
@@ -197,41 +197,28 @@ let p=-1,ws=[],imgURL='',D,turn=0,live=location.protocol.startsWith('http')&&['/
 function display(html,dark=false){turn++;app.className=dark?'dark':'';app.innerHTML=html;window.scrollTo(0,0)}
 
 const isBoard=location.pathname==='/screen/';
-function assetUrls(path){
- return cdn?[cdn+path.split('/').pop(),path]:[path];
+function assetUrl(path){
+ return cdn?cdn+path.split('/').pop():path;
 }
-function registerFont(family,file){
- const src=assetUrls('/fonts/'+file).map(url=>'url("'+url+'") format("woff2")').join(',');
+function registerFont(family,file,weight="400 700"){
+ const src='url("'+assetUrl('/fonts/'+file)+'") format("woff2")';
  const style=document.createElement('style');
- style.textContent='@font-face{font-family:"'+family+'";font-weight:400 700;font-display:swap;src:'+src+'}';
+ style.textContent='@font-face{font-family:"'+family+'";font-weight:'+weight+';font-display:swap;src:'+src+'}';
  document.head.append(style);
 }
-registerFont('Noto Serif SC','noto-serif-sc-v43-75faf9a709bb.woff2');
+registerFont('Noto Serif SC','noto-serif-sc-v50-9925092bf74c.woff2');
 if(!isBoard)registerFont('Home Serif','home-c36b1a75e7ca.woff2');
 
 // Fixed examples rendered once from the v4.3 canvases at 980 × 580.
 function skyHeadMarkup(id){
  const file=id==='hero'?'hero-ee9678269b29.webp':'hero2-7daeb4e50239.webp';
- const [src,fallback]=assetUrls('/art/'+file);
- const retry=fallback?' data-fallback="'+fallback+'"':'';
- return '<div class="skyhead"><img id="'+id+'" alt="" width="980" height="580" fetchpriority="high" crossorigin="anonymous" referrerpolicy="no-referrer" src="'+src+'"'+retry+'><div>北京大学物理学院<b>新年星轨手札</b><i>2027</i></div></div>'
+ const src=assetUrl('/art/'+file);
+ return '<div class="skyhead"><img id="'+id+'" alt="" width="980" height="580" fetchpriority="high" crossorigin="anonymous" referrerpolicy="no-referrer" src="'+src+'"><div>北京大学物理学院<b>新年星轨手札</b><i>2027</i></div></div>'
 }
 function loadHeader(id){
  const image=el(id);
- let timer;
- function recover(){
-  clearTimeout(timer);
-  if(!image.isConnected)return;
-  if(image.dataset.fallback){
-   image.src=image.dataset.fallback;
-   delete image.dataset.fallback;
-  }else image.style.visibility='hidden';
- }
- image.onload=()=>clearTimeout(timer);
- image.onerror=recover;
- if(image.complete){
-  if(!image.naturalWidth)recover();
- }else if(image.dataset.fallback)timer=setTimeout(recover,4000);
+ image.onerror=()=>{image.style.visibility='hidden'};
+ if(image.complete&&!image.naturalWidth)image.onerror();
 }
 function home(){
  display(
@@ -350,23 +337,22 @@ const verse={
  ],
  "其他": [
   "过去的一年不必被定义，",
-  "愿你在新岁的无限可能中，",
-  "尽情探索属于自己的轨迹。"
+  "愿你在新岁里尽情探索自己的轨迹。"
  ]
 };
 const notes=pasts.map(w=>verse[w].join(''));
-const groups=['学业科研','工作事业','恋爱友情','家人团聚','钱与生活','身心健康','旅行探索','兴趣创作'];
+const groups=["学业科研","工作事业","恋爱友情","家人团聚","烟火日常","身心健康","旅行探索","兴趣创作"];
 // 标签后两位依次为次主题和走法。0 探索，1 行动，2 安顿。前 8 组的主主题即分组编号。
 const rows=[
-'发paper70 顺利毕业11 考研上岸11 拿奖学金41 答辩通过11 实验跑通71 过四六级61 申请到梦校60 开题顺利71 学业进步72 参加学术会议60 拿到录取通知10 绩点飙升11 保研上岸11 找到科研方向70',
-'找到好工作41 拿到offer40 通过面试01 找到好实习00 升职加薪41 换个赛道60 考公上岸42 项目顺利71 开始创业70 通过试用期42 准时下班52 事业顺利41 工作顺利42 副业变现40 平衡工作与生活52',
-'初恋60 遇见喜欢的人60 主动表白70 关系稳定发展32 结束异地31 结婚32 一起去旅行60 学会好好沟通52 认识新朋友60 和老友重聚32 和好如初32 常去约会41 双向奔赴30 脱单成功60 维系好挚友32',
-'和家人团聚22 多回家吃饭42 带爸妈旅行60 给家里常打电话21 陪父母体检51 拍张全家福71 多陪陪家人12 学做家乡菜41 家人安康52 和家人过生日22 回家过年42 和家人看日出60 常回家看看42 父母身体健康52 给家人买礼物41',
-'存钱11 财源广进61 学会理财11 手头宽裕12 好好生活32 养只宠物22 学会做饭71 装扮小窝72 理性消费52 攒下一笔钱11 认真吃饭51 养点绿植72 暴富11 添置心仪好物71 生活更有质感52',
-'减肥41 坚持运动41 作息规律42 提升体能61 解锁新运动60 无病无痛31 好好睡觉42 少熬夜02 精力充沛61 多爱自己72 减少内耗22 情绪稳定71 远离焦虑42 皮肤变好41 养成好习惯01',
-'尝试新事物70 去看极光00 独自旅行50 去远方看看40 去看海52 去爬山51 去陌生城市10 露营看星星00 和朋友自驾20 出国旅行00 去听音乐节70 去看雪山50 看一场日落72 说走就走50 打卡向往之地40',
-'学习新技能00 学一门外语60 记录生活61 坚持写作01 多画画41 学件乐器21 做一个小程序01 登台表演20 多读书02 拍点vlog61 培养新爱好50 多看展览10 多看电影52 尝试做手工40 坚持一项爱好51',
-'收获041 突破010 好奇060 专注012 好运160 成长101 顺遂142 笃定101 陪伴232 遇见260 心动260 真诚232 团圆322 平安352 温暖322 相守322 从容452 富足411 丰盈472 惬意452 松弛542 健康532 元气561 自在562 勇气670 自由650 无畏610 远方670 灵感700 开心762 热爱700 尽兴760'
+'多发paper70 顺利毕业11 考研上岸11 拿奖学金41 答辩通过11 实验跑通71 过四六级61 进入理想课题组60 开题顺利71 学业进步72 多参加学术会议60 进入梦校10 绩点飙升11 拿到保研名额11 找到科研方向70',
+'找到好工作41 拿到offer40 通过面试01 找到好实习00 升职加薪41 换个赛道60 考公上岸42 项目顺利71 开始创业70 通过试用期42 准时下班52 事业顺利41 工作顺利42 试试副业40 平衡工作与生活52',
+'谈一次校园恋爱60 遇见喜欢的人60 长长久久32 交到交心朋友32 和喜欢的人靠近31 成为家人32 一起去旅行60 学会好好沟通52 认识新朋友60 和老友重聚32 相伴如初32 修复一段关系41 双向奔赴30 敢于表达60 珍惜身边人32',
+'和家人团聚22 多回家吃饭42 带爸妈旅行60 给家里常打电话21 陪父母体检51 拍张全家福71 多陪陪家人12 学做家乡菜41 家人安康52 和家人过生日22 回家过年42 和家人看日出日落60 常回家看看42 家人身体健康52 给父母买礼物41',
+'存钱11 财源滚滚61 学会理财11 手头宽裕12 好好生活32 养只宠物22 学会做饭71 装扮小窝72 理性消费52 吃遍心仪美食11 认真吃饭51 养点绿植72 小有积蓄11 添置心仪好物71 生活更有质感52',
+'健康减脂41 坚持运动41 作息规律42 提升体能61 解锁新运动60 无病无痛31 好好睡觉42 少熬夜02 精力充沛61 多爱自己72 减少内耗22 情绪稳定71 远离焦虑42 皮肤变好41 养成好习惯01',
+'尝试新事物70 去看极光00 独自旅行50 跳出舒适圈10 去看海52 到自然中去51 探索新地图10 露营看星星00 和朋友自驾20 出国旅行00 去听音乐节70 去户外探索50 看一场日出72 解锁新体验50 体验一种新生活40',
+'学习新技能00 学一门外语60 记录生活61 坚持写作01 多画画41 学件乐器21 学点编程01 登台表演20 多读书02 拍点vlog61 培养新爱好50 多看展览10 多看电影52 尝试做手工40 坚持一项爱好51',
+'收获041 突破010 好奇060 专注012 好运160 成长101 顺心142 坚定101 陪伴232 遇见260 心动260 真诚232 团圆322 平安352 温暖322 相守322 从容452 富足411 未来可期472 惬意452 松弛542 健康532 元气满满561 自在562 勇气670 自由奔赴山海650 无畏前行610 说走就走670 做个有趣的人700 做开心的事762 奔赴热爱700 玩的尽兴760'
 ];
 const wishes=rows.flatMap((line,g)=>line.split(' ').map(t=>{const n=g===8?3:2,s=t.slice(-n);return [t.slice(0,-n),g===8?+s[0]:g,+s[n-2],+s[n-1],g]}));
 const scenes=["寻星","启程","并肩","归灯","丰年","生机","探索","绽放"];
@@ -478,9 +464,8 @@ async function fetchStarts(url){
 }
 function loadStarts(){
  if(!startsPromise){
-  const [url,fallback]=assetUrls('/data/starts-4107c98f2dd7.bin');
-  const first=fetchStarts(url);
-  startsPromise=(fallback?first.catch(()=>fetchStarts(fallback)):first)
+  const url=assetUrl('/data/starts-4107c98f2dd7.bin');
+  startsPromise=fetchStarts(url)
    .then(data=>{startData=data})
    .catch(error=>{startsPromise=null;throw error});
  }
@@ -550,11 +535,11 @@ function star(g,x,y,s,col){
  g.fillStyle=col;g.beginPath();for(let i=0;i<8;i++){let a=i*Math.PI/4,r=i%2?s*.13:s;g.lineTo(x+r*Math.cos(a),y+1.3*r*Math.sin(a))}g.fill()
 }
 const serif='"Noto Serif SC","Songti SC",STSong,SimSun,serif',sans='"Microsoft YaHei","PingFang SC",sans-serif';
-const BAND_Y=1612,BAND_H=1920-BAND_Y,LIFT=30;
-const cardHeight=d=>d.private||d.blind?BAND_Y:1920,exportHeight=d=>cardHeight(d)*14/15;
+const BAND_Y=1612,LOGO_H=136,LIFT=30;
+const cardHeight=d=>d.blind?BAND_Y:(d.private?BAND_Y+LOGO_H:1920+LOGO_H),exportHeight=d=>Math.round(cardHeight(d)*14/15);
 const artPaths=["scene-0-62a7e3e615ac.webp","scene-1-2f81f81d4786.webp","scene-2-36c0c9a33ca5.webp","scene-3-ee2f14897e55.webp","scene-4-8d1218096917.webp","scene-5-545fdcc5857e.webp","scene-6-f538aacf062e.webp","scene-7-36205e71baea.webp"];
 const arts=[],artLoads=[];
-function readScene(url){
+function readArtwork(url,width,height){
  return new Promise((resolve,reject)=>{
   const image=new Image();
   const timer=setTimeout(fail,4000);
@@ -566,7 +551,7 @@ function readScene(url){
   }
   image.onerror=fail;
   image.onload=()=>{
-   if(image.naturalWidth!==512||image.naturalHeight!==768)return fail();
+   if(image.naturalWidth!==width||image.naturalHeight!==height)return fail();
    clearTimeout(timer);
    resolve(image);
   };
@@ -577,8 +562,8 @@ function readScene(url){
 }
 function loadArt(i){
  if(!artLoads[i]){
-  const [url,fallback]=assetUrls('/art/'+artPaths[i]);
-  artLoads[i]=readScene(url).catch(()=>readScene(fallback||url+'?retry=1')).then(image=>{
+  const url=assetUrl('/art/'+artPaths[i]);
+  artLoads[i]=readArtwork(url,512,768).catch(()=>readArtwork(url+'?retry=1',512,768)).then(image=>{
    arts[i]=image;
    return image;
   }).catch(error=>{
@@ -594,6 +579,42 @@ function loadFonts(){
   fontsLoad=document.fonts?document.fonts.load('400 40px "Noto Serif SC"','新年').catch(()=>{}):Promise.resolve();
  }
  return fontsLoad;
+}
+let logoArt,logoLoad,posterFonts;
+function loadLogo(){
+ if(!logoLoad){
+  logoLoad=readArtwork(assetUrl('/art/faculty-logo-ac881ee88c54.webp'),720,138)
+   .then(image=>{logoArt=image})
+   .catch(()=>{logoLoad=null});
+ }
+ return logoLoad;
+}
+function loadPosterFonts(){
+ if(!posterFonts){
+  registerFont('LXGW WenKai Lite','lxgw-wenkai-lite-scenes-871e656eae2f.woff2','400');
+  registerFont('Verse Serif','noto-serif-sc-verse-b9d190dd8ae2.woff2','300');
+  posterFonts=document.fonts?Promise.all([
+   document.fonts.load('500 134px "LXGW WenKai Lite"',scenes.join('')),
+   document.fonts.load('300 38px "Verse Serif"','愿你在新岁里尽情探索自己的轨迹')
+  ]).catch(()=>{}):Promise.resolve();
+ }
+ return posterFonts;
+}
+function drawFacultyLogo(g,d){
+ const top=cardHeight(d)-LOGO_H;
+ g.save();
+ if(!d.private){
+  g.save();
+  g.strokeStyle='#fff9eb';
+  g.globalAlpha*=.16;
+  g.lineWidth=1.1;
+  g.beginPath();g.moveTo(76,top);g.lineTo(1004,top);g.stroke();
+  g.restore();
+ }
+ const width=384,height=Math.round(width*logoArt.naturalHeight/logoArt.naturalWidth);
+ g.globalAlpha*=.92;
+ g.drawImage(logoArt,(1080-width)/2,top+(d.private?18:20),width,height);
+ g.restore();
 }
 function backdrop(i){return arts[i]}
 const gradientSets=plates.map(p=>p[4].split(' '));
@@ -651,7 +672,7 @@ function transmission(d){
  const {m,key}=d,rand=random(key+2111),rand2=random(key+87),atlas=themePalette(d.theme),toScreen=lens(d),step=integrator(d),N=steps[m];
  const sky=surface(1080,1920),g=sky.getContext('2d'),plate=surface(1080,1920),layer=plate.getContext('2d'),type=surface(1080,cardHeight(d)),t=type.getContext('2d');
 const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
- const band=['#071937','#172445','#361127','#510f17','#ffdf86','#bde582','#b0ddfa','#241443'][k];
+ const band=['#071937','#172445','#361127','#510f17','#a86a12','#2d4f22','#244678','#241443'][k];
  const cropX=[8,8,32,9,32,29,27,4][k],cropWidth=[496,496,448,494,448,440,415,482][k],zoom=1080/cropWidth; const seed=toScreen(d.start),[sx,sy]=seed,fx=(anchor[0]-cropX)*zoom,fy=BAND_Y-LIFT+(anchor[1]-764)*zoom;
  const flareColor=fl,accent=light?(k===4?'#64370a':k===5?'#082e1c':'#132c65'):shade[k],ink=light?accent:'#fff9eb';
  const base=['#030923','#1f0b05','#20091b','#250706','#172508','#021d19','#081d3a','#120925'][k];
@@ -681,7 +702,7 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
    t.fillText(s,x,y)
  }
  function wishesBlock(){
-   const tone=['#abdafa','#ffcd99','#ffb6d0','#ffcc84','#98400e','#175c36','#26548d','#dfbcff'][k];
+   const bandInk='#fff9eb',tone=['#abdafa','#ffcd99','#ffb6d0','#ffcc84','#ffebb0','#c6f5a8','#b6e1ff','#dfbcff'][k];
    t.save();
    const ids=[...d.ids].sort((a,b)=>points(b)[k]-points(a)[k]||a-b);
    const hero=ids.shift(), rest=ids.sort((a,b)=>wishes[b][0].length-wishes[a][0].length||a-b);
@@ -721,10 +742,10 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
          t.beginPath();t.moveTo(cx-4.33,cy+7.5);t.lineTo(cx+4.33,cy-7.5);t.stroke()
        }
        t.globalAlpha=soft?.85:1;
-       if(lead&&!light){t.shadowColor=tone+'45';t.shadowBlur=8}
+       if(lead){t.shadowColor=tone+'45';t.shadowBlur=8}
        t.translate(x+m.actualBoundingBoxLeft*q,y-h/2+m.actualBoundingBoxAscent*sy);
        t.scale(q,sy);
-       lettering(s,0,0,font,lead||accent?ink:tone,lead?3:2);
+       lettering(s,0,0,font,lead||accent?bandInk:tone,lead?3:2);
        t.restore();
        x+=w*q;
      })
@@ -741,9 +762,10 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
      for(let idx=0,arr=[...s];idx<arr.length;idx++){t.fillText(arr[idx],x,cy);cy+=step+(idx===extraAfter?extraPx:0)}
      t.restore()
    }
+   const kai='"STKaiti", "Kaiti SC", "KaiTi", "LXGW WenKai Lite", serif';
    t.save();if(!light){t.shadowColor='rgba(0,0,0,.32)';t.shadowBlur=14}
-   vtext(scenes[k],116,144,138,'600 124px '+serif,ink);t.restore();
-   t.save();t.strokeStyle=ink;t.globalAlpha=.36;t.lineWidth=1.4;
+   vtext(scenes[k],114,144,142,'500 134px '+kai,ink);t.restore();
+   t.save();t.strokeStyle=ink;t.globalAlpha=.34;t.lineWidth=1.2;
    t.beginPath();t.moveTo(202,86);t.lineTo(202,344);t.stroke();t.restore();
    vtext('二〇二七',238,104,46,'500 33px '+serif,accent,.95);
    const nameStr='致'+nickname,chars=[...nameStr];
@@ -761,12 +783,12 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
        if(idx+kw.length<line.length)parts.push([line.slice(idx+kw.length),false]);
      }else parts.push([line,false]);
      const measureAll=(px,sp)=>parts.map(([str,bold])=>{
-       const font=(bold?'700 '+(px+2)+'px ':'400 '+px+'px ')+serif;
+       const font=bold?'600 '+(px+2)+'px '+serif:'300 '+px+'px "Verse Serif",'+serif;
        t.font=font;t.letterSpacing=sp+'px';
        return {str,bold,font,sp,w:t.measureText(str).width};
      });
-     let px=basePx,sp=3,segs=measureAll(px,sp),tot=segs.reduce((a,b)=>a+b.w,0);
-     if(tot>665){const q=665/tot;px=Math.max(30,Math.floor(basePx*q));sp=Math.max(1.5,+(3*q).toFixed(1));segs=measureAll(px,sp);tot=segs.reduce((a,b)=>a+b.w,0)}
+     let px=basePx,sp=4.2,segs=measureAll(px,sp),tot=segs.reduce((a,b)=>a+b.w,0);
+     if(tot>665){const q=665/tot;px=Math.max(29,Math.floor(basePx*q));sp=Math.max(1.5,+(4.2*q).toFixed(1));segs=measureAll(px,sp);tot=segs.reduce((a,b)=>a+b.w,0)}
      let x=rightX-tot;
      t.textAlign='left';t.textBaseline='alphabetic';
      for(const {str,bold,font,sp:lsp,w} of segs){
@@ -777,7 +799,7 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
      }
    }
    const ys=vLines.length>=3?[118,176,234]:[128,194];
-   const bpx=vLines.length>=3?37:40;
+   const bpx=vLines.length>=3?35:38;
    vLines.forEach((ln,idx)=>drawRichRight(ln,1012,ys[idx]??(128+idx*62),bpx));
    t.restore();
  }
@@ -906,13 +928,16 @@ const k=d.theme,P=plates[k],light=k===4||k===5||k===6,fl=gleams[k],anchor=P[2];
    }
   }
   if(cardHeight(d)>BAND_Y){
-    g.fillStyle=band;g.fillRect(0,BAND_Y,1080,BAND_H);
-    const fade=g.createLinearGradient(0,BAND_Y-76,0,BAND_Y+18);
-    fade.addColorStop(0,band+'00');fade.addColorStop(.28,band+'1a');fade.addColorStop(.54,band+'68');
-    fade.addColorStop(.76,band+'c8');fade.addColorStop(.90,band+'f5');fade.addColorStop(1,band+'ff');
-    g.fillStyle=fade;g.fillRect(0,BAND_Y-76,1080,94)
+    g.fillStyle=band;g.fillRect(0,BAND_Y,1080,cardHeight(d)-BAND_Y);
+    const fade=g.createLinearGradient(0,BAND_Y-110,0,BAND_Y+26);
+    fade.addColorStop(0,band+'00');fade.addColorStop(.26,band+'1c');fade.addColorStop(.52,band+'66');
+    fade.addColorStop(.74,band+'c2');fade.addColorStop(.89,band+'f2');fade.addColorStop(1,band+'ff');
+    g.fillStyle=fade;g.fillRect(0,BAND_Y-110,1080,136)
   }
-  g.globalAlpha=smooth((sec-4.95)/.84);g.drawImage(type,0,0);g.restore()
+  g.globalAlpha=smooth((sec-4.95)/.84);
+  g.drawImage(type,0,0);
+  if(!d.blind&&logoArt)drawFacultyLogo(g,d);
+  g.restore()
  }
  return {frame,seed,sky,plate,scene}
 }
@@ -920,7 +945,7 @@ function card(d){let c=surface(1008,exportHeight(d));transmission(d).frame(c.get
 
 let token;try{token=localStorage.getItem('orbit27eight')}catch{}
 if(!token){token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('orbit27eight',token)}catch{}}
-var starters=[0,1,2,15,16,21,30,33,35,45,60,61,64,75,76,77,86,90,92,105,124,120,132,145,140,141,149,137,150];
+var starters=[0,1,2,15,16,31,32,35,45,60,72,64,75,76,77,86,90,92,105,124,120,132,145,140,141,149,137,150];
 const preview=live||isBoard?null:(()=>{let r=random(20261231),c=wishes.map(()=>0);for(let n=0;n<400;n++){let set=new Set(),limit=5+Math.floor(4*r());while(set.size<limit){set.add(r()<.42?starters[Math.floor(r()*starters.length)]:Math.floor(r()*wishes.length))}set.forEach(i=>c[i]++)}return c})();
 function topbar(sub){return '<header><span>新年星轨手札</span>'+sub+'</header>'}
 let queue=Promise.resolve(),tab=-1,search='',hide=false;
@@ -962,7 +987,7 @@ function pick(){
  );
  loadHeader('hero2');
  loadStarts().catch(()=>{}); // A failed prefetch is retried on submit.
- loadFonts();
+ loadFonts();loadPosterFonts();loadLogo();
  el('query').value=search;el('query').oninput=e=>{search=e.target.value;buttons()};buttons()
 }
 function browse(i){tab=i;search='';el('query').value='';buttons()}
@@ -1012,7 +1037,7 @@ async function createCard(){
  const d=info(p,ws);
  // Let the download continue during the animation, even after this wait ends.
  await Promise.race([
-  Promise.all([loadArt(d.theme).catch(()=>null),loadFonts()]),
+  Promise.all([loadArt(d.theme).catch(()=>null),loadFonts(),loadPosterFonts(),loadLogo()]),
   new Promise(resolve=>setTimeout(resolve,2200))
  ]);
  if(!current())return;
@@ -1044,12 +1069,13 @@ function privacy(){
  D.hasScene=!!backdrop(D.theme);
  if(D.hasScene)el('restoreScene')?.remove();
  el('final').src=imgURL;
+ el('cardFrame').style.aspectRatio=1080/cardHeight(D);
 }
 function result(){
  const k=D.theme;
  display(
   '<section class="center">'+
-   '<div class="frame"><img alt="年度卡 · '+scenes[k]+'" id="final" class="ready" onclick="enlarge()"></div>'+
+   '<div class="frame" id="cardFrame" style="aspect-ratio:'+(1080/cardHeight(D))+'"><img alt="年度卡 · '+scenes[k]+'" id="final" class="ready" onclick="enlarge()"></div>'+
     (D.hasScene?'':'<button id="restoreScene" class="under" onclick="restoreScene(this)">已用星空背景，点此加载原插画</button>')+
     visibilityChoice('priv')+
    '<div class="result-grid">'+
@@ -1100,7 +1126,7 @@ async function gallery(){
 
 
 function screening(skip=false){
- display('<div class="theater"><canvas width="648" height="'+cardHeight(D)*.6+'" style="--ratio:'+(1080/cardHeight(D))+'" id="anim" aria-label="从一个初值展开星尘轨迹"></canvas><div id="time"><b></b></div><div id="strip"><span>新年星轨手札　/　'+scenes[D.theme]+'</span><button id="pass">跳过动画　→</button></div></div>',true);
+ display('<div class="theater"><canvas width="648" height="'+Math.round(cardHeight(D)*.6)+'" style="--ratio:'+(1080/cardHeight(D))+'" id="anim" aria-label="从一个初值展开星尘轨迹"></canvas><div id="time"><b></b></div><div id="strip"><span>新年星轨手札　/　'+scenes[D.theme]+'</span><button id="pass">跳过动画　→</button></div></div>',true);
  let job=turn,stage=el('anim'),g=stage.getContext('2d'),tr=transmission(D),begin,stop=false,paused=0,bar=el("time").firstChild,raf;
  function quit(){cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',visibility)}
  function visibility(){if(document.hidden)paused=performance.now();else if(paused&&begin){begin+=performance.now()-paused;paused=0}}
