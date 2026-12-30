@@ -101,6 +101,22 @@ Map `newyear.html` to `/index.html`, `/live/index.html`, `/screen/index.html`, a
 
 ## Static assets and performance
 
+### v5.1 CDN 配置与发布
+
+本次同步了 v5.1 原稿的首页、选词页和过渡页排版，更新了「不被定义」及两项愿望的文案。投票沿用原编号和 `/api/v43`，已有票数随原位置显示新版文案。
+
+1. 将下表两份字体直接上传到缤纷云 CDN 对应源桶的 `newyear-2027/` 目录。保留完整文件名，使用 `font/woff2`。源桶路径中无需增加 `fonts/` 一层。保留旧哈希文件，供缓存页面及回滚版本读取。
+2. 确认 CDN 的 HTTPS 匿名读取可用。响应中的 `Access-Control-Allow-Origin` 应为 `*`，或按请求返回活动页面的来源。验证主域 `https://pkuphymedia.com`、`https://www.pkuphymedia.com` 和实际使用的 Cloudflare 预览域。使用现有加速域名 `video.wjsphy.top`，沿用其 DNS、HTTPS 和大陆节点配置。
+3. 从公开 URL 下载两个文件，确认返回 200 和 `font/woff2`，并用 SHA-256 和仓库源文件逐字节校验。文件名末尾 12 位是 SHA-256 前缀。验证完成后，按上节的四个 HTML 路径发布 Cloudflare Pages，并带上 Worker。
+4. 在手机视口关闭缓存，检查首页标题和「不被定义」的字形一致，进入选词页确认「赚到第一桶金」渲染完整，再生成手札。检查左上角使用霞鹜文楷 Lite。可在开发者工具临时阻断标题字体，确认页面提示重试，并在解除阻断后能出图。测试正式环境时用拦截或模拟投票 POST 的方式避免写入测试票。
+
+| 本次新增 CDN 对象 | 大小 | 用途 |
+| --- | ---: | --- |
+| [home-fa2ee4ddeb10.woff2](fonts/home-fa2ee4ddeb10.woff2) | 34,448 B | 首页标题、引导语和 18 个关键词 |
+| [noto-serif-sc-v51-4088fc08d254.woff2](fonts/noto-serif-sc-v51-4088fc08d254.woff2) | 251,228 B | 选词、过渡页、海报正文和大屏 |
+
+两个公开地址都以 `https://video.wjsphy.top/newyear-2027/` 加上文件名组成。海报左上角仍使用 CDN 上已有的 [霞鹜文楷 Lite](fonts/lxgw-wenkai-lite-scenes-871e656eae2f.woff2)，包含八个景名用字。海报寄语继续使用既有的 [300 字重子集](fonts/noto-serif-sc-verse-b9d190dd8ae2.woff2)。复用现有图片、Logo 和轨迹数据。
+
 ### v5.0 发布清单
 
 5.0 已同步 `../新年初值/年度卡片v5.0/新年星轨手札_八景版.html` 的最新海报排版、分类名、愿望文案与寄语。152 个愿望的排序位置对应原有存储编号，旧票继续按该位置汇总。已改写的愿望在新版云图中使用新版文案。
